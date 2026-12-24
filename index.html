@@ -3,12 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Мой Поиск — поиск по сайтам и Википедия">
+    <meta name="description" content="Net finder (beta) — поиск по сайтам, картинки, ИИ-помощник, YouTube и Википедия">
     <link rel="search"
           type="application/opensearchdescription+xml"
-          title="Мой Поиск"
+          title="Net finder (beta)"
           href="./opensearch.xml">
+    <title>Net finder (beta)</title>
     <style>
+        * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: #121212;
@@ -18,26 +20,38 @@
         }
         h1 {
             text-align: center;
-            font-size: 22px;
+            font-size: 24px;
             margin: 0 0 15px 0;
         }
-        /* Панель переключения вкладок */
+        h1 .beta {
+            font-size: 12px;
+            font-weight: 600;
+            color: #4a90e2;
+            vertical-align: super;
+            margin-left: 4px;
+        }
+        /* Панель вкладок */
         .tabs {
             display: flex;
-            gap: 10px;
-            justify-content: center;
+            gap: 8px;
+            justify-content: flex-start;
             margin-bottom: 15px;
+            overflow-x: auto;
+            padding-bottom: 4px;
         }
+        @media (min-width: 700px) { .tabs { justify-content: center; } }
         .tab-btn {
+            flex: 0 0 auto;
             background-color: #252525;
             color: #bbbbbb;
             border: 1px solid #333;
-            padding: 10px 18px;
+            padding: 10px 16px;
             border-radius: 8px;
             font-size: 14px;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.2s;
+            white-space: nowrap;
         }
         .tab-btn.active {
             background-color: #4a90e2;
@@ -53,69 +67,422 @@
             min-height: 550px;
             overflow: hidden;
         }
-        /* Стили для встроенной Википедии */
-        #wikiSection {
-            display: none;
-            width: 100%;
-            height: 600px; /* Высота окна для чтения статей */
+        .section { display: none; }
+        .section.active { display: block; }
+
+        #wikiSection { height: 600px; }
+        #wikiSection.active { display: block; }
+        iframe { width: 100%; height: 100%; border: none; border-radius: 8px; }
+
+        .note {
+            font-size: 12px;
+            color: #666;
+            margin: 8px 0 0;
         }
-        iframe {
-            width: 100%;
-            height: 100%;
+
+        /* ---------- ИИ-помощник ---------- */
+        .ai-modes {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .chip {
+            background: #eef3fb;
+            color: #1d4f91;
+            border: 1px solid #c9d9f1;
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .chip.active { background: #4a90e2; color: #fff; border-color: #4a90e2; }
+        .chat {
+            height: 400px;
+            overflow-y: auto;
+            background: #f6f7f9;
+            border: 1px solid #e1e4e8;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .msg {
+            max-width: 88%;
+            padding: 9px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.45;
+            word-wrap: break-word;
+        }
+        .msg.user { align-self: flex-end; background: #4a90e2; color: #fff; border-bottom-right-radius: 4px; }
+        .msg.bot { align-self: flex-start; background: #fff; border: 1px solid #e1e4e8; border-bottom-left-radius: 4px; }
+        .msg.bot.error { border-color: #e0a0a0; background: #fff5f5; }
+        .ai-input-row { display: flex; gap: 8px; margin-top: 10px; }
+        .ai-input-row textarea {
+            flex: 1;
+            resize: none;
+            height: 48px;
+            padding: 10px;
+            border: 1px solid #c8ccd2;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        .primary-btn {
+            background: #4a90e2;
+            color: #fff;
             border: none;
             border-radius: 8px;
+            padding: 0 18px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
         }
+        .primary-btn:disabled { opacity: 0.5; cursor: default; }
+        .ghost-btn {
+            background: #fff;
+            color: #333;
+            border: 1px solid #c8ccd2;
+            border-radius: 8px;
+            padding: 0 14px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* ---------- YouTube ---------- */
+        .yt-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .yt-row input {
+            flex: 1 1 220px;
+            padding: 11px;
+            border: 1px solid #c8ccd2;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .yt-row button { height: 42px; }
+        .yt-frame {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+        .yt-empty {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            color: #aaa; font-size: 14px; text-align: center; padding: 20px;
+        }
+        .yt-history { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+        .yt-history a {
+            font-size: 13px;
+            color: #1d4f91;
+            cursor: pointer;
+            text-decoration: underline;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .yt-error { color: #c0392b; font-size: 13px; margin: 0 0 8px; min-height: 16px; }
     </style>
-    <title>Мой Поиск</title>\n</head>
+</head>
 <body>
 
-    <h1>Мой Поиск</h1>
+    <h1>Net finder<span class="beta">(beta)</span></h1>
 
     <!-- Кнопки переключения -->
     <div class="tabs">
-        <button class="tab-btn active" id="btnSearch" onclick="switchTab('search')">Поиск по сайтам</button>
-        <button class="tab-btn" id="btnWiki" onclick="switchTab('wiki')">Википедия RU</button>
+        <button class="tab-btn active" id="btn-search" onclick="switchTab('search')">Поиск по сайтам</button>
+        <button class="tab-btn" id="btn-images" onclick="switchTab('images')">Картинки</button>
+        <button class="tab-btn" id="btn-ai" onclick="switchTab('ai')">ИИ-помощник</button>
+        <button class="tab-btn" id="btn-youtube" onclick="switchTab('youtube')">YouTube</button>
+        <button class="tab-btn" id="btn-wiki" onclick="switchTab('wiki')">Википедия RU</button>
     </div>
 
     <div class="content-box">
-        <!-- Вкладка 1: Ваш поисковик Google -->
-        <div id="searchSection">
-            <div class="gcse-search" data-queryParameterName="q" data-linkTarget="_blank"></div>
+
+        <!-- Вкладка 1: Поиск по сайтам -->
+        <div id="search" class="section active">
+            <div class="gcse-search" data-gname="webSearch" data-queryParameterName="q" data-linkTarget="_blank"></div>
         </div>
 
-        <!-- Вкладка 2: Встроенная Википедия -->
-        <div id="wikiSection">
-            <iframe id="wikiFrame" src="https://wikipedia.org"></iframe>
+        <!-- Вкладка 2: Картинки -->
+        <div id="images" class="section">
+            <div class="gcse-search" data-gname="imgSearch" data-defaultToImageSearch="true" data-enableImageSearch="true" data-queryParameterName="qi" data-linkTarget="_blank"></div>
+        </div>
+
+        <!-- Вкладка 3: ИИ-помощник -->
+        <div id="ai" class="section">
+            <div class="ai-modes">
+                <button class="chip active" data-mode="school" onclick="setMode('school')">📚 Помощь с уроками</button>
+                <button class="chip" data-mode="problem" onclick="setMode('problem')">🛠 Как решить проблему</button>
+                <button class="chip" data-mode="general" onclick="setMode('general')">💬 Любой вопрос</button>
+            </div>
+            <div class="chat" id="chat">
+                <div class="msg bot">Привет! Я помощник Net finder. Спроси меня что угодно: помогу разобраться с уроками, объясню тему или подскажу, как решить проблему. 🙂</div>
+            </div>
+            <div class="ai-input-row">
+                <textarea id="aiInput" placeholder="Напиши вопрос… (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+                <button class="primary-btn" id="aiSend" onclick="sendAI()">Спросить</button>
+                <button class="ghost-btn" onclick="clearChat()" title="Начать заново">Очистить</button>
+            </div>
+            <p class="note">ИИ может ошибаться. Важные вещи проверяй по учебнику или у взрослых.</p>
+        </div>
+
+        <!-- Вкладка 4: YouTube -->
+        <div id="youtube" class="section">
+            <div class="yt-row">
+                <input type="text" id="ytLink" placeholder="Вставьте ссылку на видео YouTube…">
+                <button class="primary-btn" onclick="playYT()">▶ Смотреть</button>
+                <button class="ghost-btn" onclick="openYT()">Открыть YouTube ↗</button>
+            </div>
+            <p class="yt-error" id="ytError"></p>
+            <div class="yt-frame" id="ytFrame">
+                <div class="yt-empty" id="ytEmpty">Вставьте ссылку на видео и нажмите «Смотреть»</div>
+            </div>
+            <div class="yt-history" id="ytHistory"></div>
+            <p class="note">YouTube нельзя целиком встроить в страницу, поэтому кнопка «Открыть YouTube» открывает его в новой вкладке. Ссылки на отдельные видео и плейлисты проигрываются здесь. Если автор запретил встраивание, видео не запустится.</p>
+        </div>
+
+        <!-- Вкладка 5: Википедия -->
+        <div id="wiki" class="section">
+            <div style="height:576px">
+                <iframe id="wikiFrame" data-src="https://ru.m.wikipedia.org"></iframe>
+            </div>
         </div>
     </div>
 
     <script>
-        // Подключаем ваш поисковый движок Google
+        // ---------- Google Custom Search ----------
         const domain = ['c', 's', 'e', '.', 'g', 'o', 'o', 'g', 'l', 'e', '.', 'c', 'o', 'm'].join('');
         const script = document.createElement('script');
         script.src = 'https://' + domain + '/cse.js?cx=7511cb4ca207a469b';
         script.async = true;
         document.head.appendChild(script);
 
-        // Переключение между поиском и Википедией
+        // ---------- Вкладки ----------
+        const TABS = ['search', 'images', 'ai', 'youtube', 'wiki'];
         function switchTab(tab) {
-            const searchSec = document.getElementById('searchSection');
-            const wikiSec = document.getElementById('wikiSection');
-            const btnSearch = document.getElementById('btnSearch');
-            const btnWiki = document.getElementById('btnWiki');
-
-            if (tab === 'search') {
-                searchSec.style.display = 'block';
-                wikiSec.style.display = 'none';
-                btnSearch.classList.add('active');
-                btnWiki.classList.remove('active');
-            } else {
-                searchSec.style.display = 'none';
-                wikiSec.style.display = 'block';
-                btnSearch.classList.remove('active');
-                btnWiki.classList.add('active');
+            TABS.forEach(function (t) {
+                document.getElementById(t).classList.toggle('active', t === tab);
+                document.getElementById('btn-' + t).classList.toggle('active', t === tab);
+            });
+            if (tab === 'wiki') {
+                var f = document.getElementById('wikiFrame');
+                if (!f.src) f.src = f.getAttribute('data-src'); // грузим Википедию только при открытии
             }
         }
+
+        // ---------- ИИ-помощник ----------
+        // Бесплатный сервис без ключа. Чтобы использовать свой сервер/ключ, поменяйте адрес и модель здесь.
+        const AI_URL = 'https://text.pollinations.ai/openai';
+        const AI_MODEL = 'openai';
+
+        const BASE_RULES =
+            'Ты дружелюбный помощник поисковой системы Net finder. Отвечай на языке пользователя (по умолчанию по-русски), ' +
+            'простыми и понятными словами, коротко и по делу. Если не уверен, честно скажи об этом. ' +
+            'Не помогай с опасными, насильственными, взрослыми или незаконными темами, мягко откажись и предложи обратиться ко взрослому.';
+        const MODE_PROMPTS = {
+            school:
+                BASE_RULES + ' Сейчас ты помогаешь школьнику с уроками. Объясняй шаг за шагом, приводи простые примеры. ' +
+                'Не просто выдавай готовый ответ: покажи ход решения, чтобы ребёнок понял тему, а в конце можно дать маленькую задачку для самопроверки.',
+            problem:
+                BASE_RULES + ' Сейчас ты помогаешь решить практическую проблему (компьютер, телефон, быт, учёба). ' +
+                'Давай нумерованный план из конкретных шагов. Если нужно, задай один уточняющий вопрос. ' +
+                'При риске для здоровья или безопасности посоветуй обратиться к специалисту или взрослым.',
+            general: BASE_RULES
+        };
+        let mode = 'school';
+        let history = [];
+        let busy = false;
+
+        function setMode(m) {
+            mode = m;
+            document.querySelectorAll('.chip').forEach(function (c) {
+                c.classList.toggle('active', c.getAttribute('data-mode') === m);
+            });
+        }
+
+        function escapeHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+        // Простое форматирование ответа: **жирный**, `код`, переносы строк
+        function formatText(s) {
+            return escapeHtml(s)
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\n/g, '<br>');
+        }
+        function addMsg(text, who, isError) {
+            var chat = document.getElementById('chat');
+            var div = document.createElement('div');
+            div.className = 'msg ' + who + (isError ? ' error' : '');
+            if (who === 'user') div.textContent = text;
+            else div.innerHTML = formatText(text);
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+            return div;
+        }
+        function clearChat() {
+            history = [];
+            document.getElementById('chat').innerHTML =
+                '<div class="msg bot">Начнём заново! О чём хочешь спросить? 🙂</div>';
+        }
+
+        async function sendAI() {
+            if (busy) return;
+            var input = document.getElementById('aiInput');
+            var text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            addMsg(text, 'user');
+            history.push({ role: 'user', content: text });
+            if (history.length > 12) history = history.slice(-12);
+
+            busy = true;
+            document.getElementById('aiSend').disabled = true;
+            var pending = addMsg('Думаю…', 'bot');
+
+            var controller = new AbortController();
+            var timer = setTimeout(function () { controller.abort(); }, 45000);
+            try {
+                var res = await fetch(AI_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: AI_MODEL,
+                        messages: [{ role: 'system', content: MODE_PROMPTS[mode] }].concat(history)
+                    }),
+                    signal: controller.signal
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                var data = await res.json();
+                var answer = data && data.choices && data.choices[0] && data.choices[0].message
+                    ? data.choices[0].message.content : '';
+                if (!answer) throw new Error('empty');
+                pending.innerHTML = formatText(answer);
+                history.push({ role: 'assistant', content: answer });
+            } catch (e) {
+                pending.classList.add('error');
+                pending.innerHTML = formatText(
+                    'Не получилось получить ответ. Сервис ИИ сейчас недоступен или перегружен. ' +
+                    'Попробуй ещё раз через минуту или поищи на вкладке «Поиск по сайтам».'
+                );
+                history.pop();
+            } finally {
+                clearTimeout(timer);
+                busy = false;
+                document.getElementById('aiSend').disabled = false;
+                var chat = document.getElementById('chat');
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+        document.getElementById('aiInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAI(); }
+        });
+
+        // ---------- YouTube плеер ----------
+        function parseYT(url) {
+            url = (url || '').trim();
+            if (!url) return null;
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            var u;
+            try { u = new URL(url); } catch (e) { return null; }
+            var host = u.hostname.replace(/^www\.|^m\./, '');
+            var id = null;
+            var list = u.searchParams.get('list');
+            if (host === 'youtu.be') {
+                id = u.pathname.slice(1).split('/')[0];
+            } else if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+                if (u.pathname === '/watch') id = u.searchParams.get('v');
+                else {
+                    var m = u.pathname.match(/^\/(embed|shorts|live|v)\/([\w-]{6,})/);
+                    if (m) id = m[2];
+                }
+            } else {
+                return null;
+            }
+            if (id && !/^[\w-]{6,20}$/.test(id)) id = null;
+            if (!id && !list) return null;
+            var start = parseInt(u.searchParams.get('t') || u.searchParams.get('start') || '0', 10);
+            return { id: id, list: list, start: isNaN(start) ? 0 : start };
+        }
+
+        function buildEmbed(info) {
+            var base = 'https://www.youtube-nocookie.com/embed/' + (info.id || 'videoseries');
+            var params = [];
+            if (!info.id && info.list) params.push('list=' + encodeURIComponent(info.list));
+            else if (info.list) params.push('list=' + encodeURIComponent(info.list));
+            if (info.start > 0) params.push('start=' + info.start);
+            params.push('rel=0');
+            return base + '?' + params.join('&');
+        }
+
+        function playYT(urlOverride) {
+            var input = document.getElementById('ytLink');
+            var url = typeof urlOverride === 'string' ? urlOverride : input.value;
+            var err = document.getElementById('ytError');
+            var info = parseYT(url);
+            if (!info) {
+                err.textContent = 'Не удалось распознать ссылку. Вставьте ссылку на видео или плейлист YouTube.';
+                return;
+            }
+            err.textContent = '';
+            input.value = url;
+            var frame = document.getElementById('ytFrame');
+            frame.innerHTML = '';
+            var f = document.createElement('iframe');
+            f.src = buildEmbed(info);
+            f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+            f.setAttribute('allowfullscreen', '');
+            f.title = 'YouTube';
+            frame.appendChild(f);
+            saveYT(url);
+        }
+
+        function openYT() {
+            var q = document.getElementById('ytLink').value.trim();
+            var info = parseYT(q);
+            var target = 'https://www.youtube.com';
+            if (info && info.id) target = 'https://www.youtube.com/watch?v=' + info.id;
+            else if (q && !info) target = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+            window.open(target, '_blank', 'noopener');
+        }
+
+        function getYTHistory() {
+            try { return JSON.parse(localStorage.getItem('nf_yt_history') || '[]'); }
+            catch (e) { return []; }
+        }
+        function saveYT(url) {
+            try {
+                var h = getYTHistory().filter(function (x) { return x !== url; });
+                h.unshift(url);
+                localStorage.setItem('nf_yt_history', JSON.stringify(h.slice(0, 8)));
+            } catch (e) { /* хранилище недоступно */ }
+            renderYTHistory();
+        }
+        function renderYTHistory() {
+            var box = document.getElementById('ytHistory');
+            var h = getYTHistory();
+            box.innerHTML = '';
+            if (!h.length) return;
+            var title = document.createElement('div');
+            title.style.cssText = 'font-size:13px;color:#666;';
+            title.textContent = 'Недавние ссылки:';
+            box.appendChild(title);
+            h.forEach(function (url) {
+                var a = document.createElement('a');
+                a.textContent = url;
+                a.onclick = function () { playYT(url); };
+                box.appendChild(a);
+            });
+        }
+        document.getElementById('ytLink').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') playYT();
+        });
+        renderYTHistory();
     </script>
 
 </body>
