@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Мой Поиск — поиск по сайтам и Википедия">
+    <link rel="search"
+          type="application/opensearchdescription+xml"
+          title="Мой Поиск"
+          href="./opensearch.xml">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 15px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 22px;
+            margin: 0 0 15px 0;
+        }
+        /* Панель переключения вкладок */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        .tab-btn {
+            background-color: #252525;
+            color: #bbbbbb;
+            border: 1px solid #333;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background-color: #4a90e2;
+            color: #ffffff;
+            border-color: #4a90e2;
+        }
+        /* Окно контента */
+        .content-box {
+            background-color: #ffffff;
+            color: #000000;
+            border-radius: 12px;
+            padding: 12px;
+            min-height: 550px;
+            overflow: hidden;
+        }
+        /* Стили для встроенной Википедии */
+        #wikiSection {
+            display: none;
+            width: 100%;
+            height: 600px; /* Высота окна для чтения статей */
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 8px;
+        }
+    </style>
+    <title>Мой Поиск</title>\n</head>
+<body>
+
+    <h1>Мой Поиск</h1>
+
+    <!-- Кнопки переключения -->
+    <div class="tabs">
+        <button class="tab-btn active" id="btnSearch" onclick="switchTab('search')">Поиск по сайтам</button>
+        <button class="tab-btn" id="btnWiki" onclick="switchTab('wiki')">Википедия RU</button>
+    </div>
+
+    <div class="content-box">
+        <!-- Вкладка 1: Ваш поисковик Google -->
+        <div id="searchSection">
+            <div class="gcse-search" data-queryParameterName="q" data-linkTarget="_blank"></div>
+        </div>
+
+        <!-- Вкладка 2: Встроенная Википедия -->
+        <div id="wikiSection">
+            <iframe id="wikiFrame" src="https://wikipedia.org"></iframe>
+        </div>
+    </div>
+
+    <script>
+        // Подключаем ваш поисковый движок Google
+        const domain = ['c', 's', 'e', '.', 'g', 'o', 'o', 'g', 'l', 'e', '.', 'c', 'o', 'm'].join('');
+        const script = document.createElement('script');
+        script.src = 'https://' + domain + '/cse.js?cx=7511cb4ca207a469b';
+        script.async = true;
+        document.head.appendChild(script);
+
+        // Переключение между поиском и Википедией
+        function switchTab(tab) {
+            const searchSec = document.getElementById('searchSection');
+            const wikiSec = document.getElementById('wikiSection');
+            const btnSearch = document.getElementById('btnSearch');
+            const btnWiki = document.getElementById('btnWiki');
+
+            if (tab === 'search') {
+                searchSec.style.display = 'block';
+                wikiSec.style.display = 'none';
+                btnSearch.classList.add('active');
+                btnWiki.classList.remove('active');
+            } else {
+                searchSec.style.display = 'none';
+                wikiSec.style.display = 'block';
+                btnSearch.classList.remove('active');
+                btnWiki.classList.add('active');
+            }
+        }
+    </script>
+
+</body>
+</html>
